@@ -1,78 +1,95 @@
-# 📈 EdgeIQ Market Watch Bot
+# EdgeIQ Market Watch Bot
 
-**Automated market monitoring and price alert bot for traders and investors.**
+Crypto-first market monitoring bot for EdgeIQ Labs. It polls public Binance and Coinbase endpoints, calculates lightweight technical signals, and emits concise console, JSON, Telegram, or WhatsApp alerts. It is an intelligence/monitoring tool only — not financial advice.
 
-Track price movements, set alerts on threshold conditions, and receive real-time Telegram/Slack notifications when market conditions match your criteria.
+## Features
 
-[![Project Stage](https://img.shields.io/badge/Stage-Beta-blue)](https://edgeiqlabs.com)
-[![Python](https://img.shields.io/badge/Python-3.8+-green)](https://python.org)
-[![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
+- Public market data only for v1; no paid feed required
+- Binance + Coinbase coverage with automatic fallback
+- Watchlist support for one or many crypto symbols
+- Metrics per symbol:
+  - latest price
+  - recent candles
+  - volume
+  - Binance funding rate when available
+  - momentum
+  - volatility
+  - Bollinger bands
+  - unusual volume spike detection
+- Readable text output or JSON output
+- Dry-run mode for safe testing
+- One-shot CLI flow suitable for cron every 5 minutes
+- Optional Telegram and Twilio WhatsApp alert delivery
 
----
-
-## What It Does
-
-Monitors market prices and conditions on configurable intervals, evaluates user-defined alert rules, and pushes notifications through Telegram or Slack when thresholds are crossed.
-
----
-
-## Key Features
-
-- **Multi-market tracking** — stocks, crypto, forex via public APIs
-- **Threshold alerts** — price above/below/change% triggers
-- **Telegram/Slack delivery** — instant push notifications
-- **Alert history** — SQLite-backed alert log
-- **Scheduled monitoring** — cron-friendly, no daemon required
-- **Colorama output** — clean terminal output with color coding
-
----
-
-## Prerequisites
-
-- Python 3.8+
-- `requests`, `colorama`
-
----
-
-## Installation
+## Quick start
 
 ```bash
-git clone https://github.com/snipercat69/edgeiq-market-watch-bot.git
-cd edgeiq-market-watch-bot
-pip install -r requirements.txt
+cd /home/guy/.openclaw/workspace/apps/edgeiq-market-watch-bot
+cp .env.example .env
+python3 scripts/market_watch.py --env-file .env --dry-run
 ```
 
----
+## Example commands
 
-## Quick Start
+Console summary for one symbol:
 
 ```bash
-# Watch a single symbol
-python3 scripts/market_watch.py --symbol AAPL --above 150 --alert telegram
-
-# Set a price drop alert
-python3 scripts/market_watch.py --symbol BTC --below 40000 --alert slack
-
-# Run continuous monitoring
-python3 scripts/market_watch.py --watch-list symbols.txt --interval 300
+python3 scripts/market_watch.py --symbols BTCUSDT --dry-run
 ```
 
----
+JSON output for multiple symbols:
 
-## Pricing
+```bash
+python3 scripts/market_watch.py --symbols BTCUSDT,ETHUSDT,SOLUSDT --json --dry-run
+```
 
-| Tier | Price | Features |
-|------|-------|----------|
-| **Free** | $0 | 3 symbols, 15-min interval |
-| **Pro** | $15/mo | Unlimited symbols, 1-min interval, CSV export |
-| **Lifetime** | $80 one-time | All Pro features, forever |
+Live Telegram alerting:
 
----
+```bash
+python3 scripts/market_watch.py \
+  --env-file .env \
+  --symbols BTCUSDT,ETHUSDT \
+  --interval 5m
+```
 
-## Support
+## Cron example
 
-Open an issue at: https://github.com/snipercat69/edgeiq-market-watch-bot/issues
+Run every 5 minutes:
 
----
+```cron
+*/5 * * * * cd /home/guy/.openclaw/workspace/apps/edgeiq-market-watch-bot && /usr/bin/python3 scripts/market_watch.py --env-file .env >> logs/market-watch.log 2>&1
+```
 
-*Part of EdgeIQ Labs — [edgeiqlabs.com](https://edgeiqlabs.com)*
+## Alert payload
+
+Each alert includes:
+
+- symbol
+- source exchange
+- price
+- signal classification
+- momentum / volatility / volume spike ratio / funding rate
+- suggested review action (`watch closely`, `review long bias`, `review short bias`, `risk-off / wait`, `high volatility - no action`)
+- visible disclaimer that the output is informational only
+
+## Environment variables
+
+See `.env.example` for the full list. The main toggles are:
+
+- `WATCHLIST_SYMBOLS`
+- `MOMENTUM_THRESHOLD_PCT`
+- `VOLATILITY_THRESHOLD_PCT`
+- `VOLUME_SPIKE_THRESHOLD`
+- `FUNDING_RATE_THRESHOLD`
+- `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`
+- `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `WHATSAPP_FROM` / `WHATSAPP_TO`
+
+## Notes
+
+- Binance futures funding is pulled when available; Coinbase does not expose funding for spot products.
+- Coinbase symbol mapping converts `BTCUSDT` to `BTC-USD` as a practical fallback for spot monitoring.
+- This project intentionally avoids presenting guaranteed trade advice.
+
+## Disclaimer
+
+Informational market monitoring only. Not financial advice.
